@@ -1,184 +1,80 @@
 <template>
-  <div>
-    <el-card shadow="never">
-      <el-skeleton :loading="loading" animated>
-        <el-row :gutter="16" justify="space-between">
-          <el-col :xl="12" :lg="12" :md="12" :sm="24" :xs="24">
-            <div class="flex items-center">
-              <el-avatar :src="avatar" :size="70" class="mr-16px">
-                <img src="@/assets/imgs/avatar.gif" alt="" />
-              </el-avatar>
-              <div>
-                <div class="text-20px">
-                  {{ t('workplace.welcome') }} {{ username }} {{ t('workplace.happyDay') }}
-                </div>
-                <div class="mt-10px text-14px text-gray-500">
-                  {{ t('workplace.toady') }}，20℃ - 32℃！
-                </div>
-              </div>
-            </div>
-          </el-col>
-          <el-col :xl="12" :lg="12" :md="12" :sm="24" :xs="24">
-            <div class="h-70px flex items-center justify-end lt-sm:mt-10px">
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.project') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.project"
-                  :duration="2600"
-                />
-              </div>
-              <el-divider direction="vertical" />
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.toDo') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.todo"
-                  :duration="2600"
-                />
-              </div>
-              <el-divider direction="vertical" border-style="dashed" />
-              <div class="px-8px text-right">
-                <div class="mb-16px text-14px text-gray-400">{{ t('workplace.access') }}</div>
-                <CountTo
-                  class="text-20px"
-                  :start-val="0"
-                  :end-val="totalSate.access"
-                  :duration="2600"
-                />
-              </div>
-            </div>
-          </el-col>
-        </el-row>
-      </el-skeleton>
+  <div class="flex gap-8px">
+    <el-card
+      shadow="never"
+      style="flex: 4"
+      :body-style="{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }"
+    >
+      <template #header>
+        <div class="flex items-center justify-between">
+          <span>设备概览</span>
+          <el-select
+            v-model="selectedSite"
+            placeholder="选择站点"
+            style="width: 140px"
+            size="small"
+          >
+            <el-option
+              v-for="site in siteList"
+              :key="site.value"
+              :label="site.label"
+              :value="site.value"
+            />
+          </el-select>
+        </div>
+      </template>
+
+      <div class="flex items-center justify-around">
+        <template v-for="(item, index) in deviceOverview" :key="index">
+          <div class="flex flex-col items-center py-8px" style="flex: 1">
+            <span class="text-24px font-bold" :style="{ color: item.color }">{{ item.value }}</span>
+            <span class="mt-8px text-13px text-gray-500">{{ item.label }}</span>
+          </div>
+          <div
+            v-if="index !== deviceOverview.length - 1"
+            style="width: 1px; height: 36px; background-color: #e4e7ed; flex-shrink: 0"
+          ></div>
+        </template>
+      </div>
+    </el-card>
+    <el-card
+      shadow="never"
+      style="flex: 1"
+      :body-style="{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }"
+    >
+      <template #header>
+        <span>监控</span>
+      </template>
+      <div
+        v-for="item in monitorList"
+        :key="item.label"
+        class="flex items-center justify-between mb-12px last:mb-0"
+      >
+        <el-text>{{ item.label }}</el-text>
+        <el-tag :type="item.type">{{ item.value }}</el-tag>
+      </div>
+    </el-card>
+    <el-card
+      shadow="never"
+      style="flex: 1"
+      :body-style="{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }"
+    >
+      <template #header>
+        <span>公告</span>
+      </template>
     </el-card>
   </div>
 
-  <el-row class="mt-8px" :gutter="8" justify="space-between">
-    <el-col :xl="16" :lg="16" :md="24" :sm="24" :xs="24" class="mb-8px">
-      <el-card shadow="never">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.project') }}</span>
-            <el-link
-              type="primary"
-              :underline="false"
-              href="https://github.com/yudaocode"
-              target="_blank"
-            >
-              {{ t('action.more') }}
-            </el-link>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <el-row>
-            <el-col
-              v-for="(item, index) in projects"
-              :key="`card-${index}`"
-              :xl="8"
-              :lg="8"
-              :md="8"
-              :sm="24"
-              :xs="24"
-            >
-              <el-card
-                shadow="hover"
-                class="mr-5px mt-5px cursor-pointer"
-                @click="handleProjectClick(item.message)"
-              >
-                <div class="flex items-center">
-                  <Icon
-                    :icon="item.icon"
-                    :size="25"
-                    class="mr-8px"
-                    :style="{ color: item.color }"
-                  />
-                  <span class="text-16px">{{ item.name }}</span>
-                </div>
-                <div class="mt-12px text-12px text-gray-400">{{ t(item.message) }}</div>
-                <div class="mt-12px flex justify-between text-12px text-gray-400">
-                  <span>{{ item.personal }}</span>
-                  <span>{{ formatTime(item.time, 'yyyy-MM-dd') }}</span>
-                </div>
-              </el-card>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-
-      <el-card shadow="never" class="mt-8px">
-        <el-skeleton :loading="loading" animated>
-          <el-row :gutter="20" justify="space-between">
-            <el-col :xl="10" :lg="10" :md="24" :sm="24" :xs="24">
-              <el-card shadow="hover" class="mb-8px">
-                <el-skeleton :loading="loading" animated>
-                  <Echart :options="pieOptionsData" :height="280" />
-                </el-skeleton>
-              </el-card>
-            </el-col>
-            <el-col :xl="14" :lg="14" :md="24" :sm="24" :xs="24">
-              <el-card shadow="hover" class="mb-8px">
-                <el-skeleton :loading="loading" animated>
-                  <Echart :options="barOptionsData" :height="280" />
-                </el-skeleton>
-              </el-card>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-    </el-col>
-    <el-col :xl="8" :lg="8" :md="24" :sm="24" :xs="24" class="mb-8px">
-      <el-card shadow="never">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.shortcutOperation') }}</span>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <el-row>
-            <el-col v-for="item in shortcut" :key="`team-${item.name}`" :span="8" class="mb-8px">
-              <div class="flex items-center">
-                <Icon :icon="item.icon" class="mr-8px" :style="{ color: item.color }" />
-                <el-link type="default" :underline="false" @click="handleShortcutClick(item.url)">
-                  {{ item.name }}
-                </el-link>
-              </div>
-            </el-col>
-          </el-row>
-        </el-skeleton>
-      </el-card>
-      <el-card shadow="never" class="mt-8px">
-        <template #header>
-          <div class="h-3 flex justify-between">
-            <span>{{ t('workplace.notice') }}</span>
-            <el-link type="primary" :underline="false">{{ t('action.more') }}</el-link>
-          </div>
-        </template>
-        <el-skeleton :loading="loading" animated>
-          <div v-for="(item, index) in notice" :key="`dynamics-${index}`">
-            <div class="flex items-center">
-              <el-avatar :src="avatar" :size="35" class="mr-16px">
-                <img src="@/assets/imgs/avatar.gif" alt="" />
-              </el-avatar>
-              <div>
-                <div class="text-14px">
-                  <Highlight :keys="item.keys.map((v) => t(v))">
-                    {{ item.type }} : {{ item.title }}
-                  </Highlight>
-                </div>
-                <div class="mt-16px text-12px text-gray-400">
-                  {{ formatTime(item.date, 'yyyy-MM-dd') }}
-                </div>
-              </div>
-            </div>
-            <el-divider />
-          </div>
-        </el-skeleton>
-      </el-card>
-    </el-col>
-  </el-row>
+  <el-card shadow="never">
+    <template #header>
+      <div class="h-3 flex justify-between">
+        <span>本月充电次数/金额/电量(次/元/kW·h)</span>
+      </div>
+    </template>
+    <el-skeleton :loading="loading" animated>
+      <Echart :options="chargingMixOptions" :height="320" />
+    </el-skeleton>
+  </el-card>
 </template>
 <script lang="ts" setup>
 import { set } from 'lodash-es'
@@ -199,6 +95,118 @@ const userStore = useUserStore()
 // const { setWatermark } = useWatermark()
 const loading = ref(true)
 const avatar = userStore.getUser.avatar
+
+const deviceOverview = [
+  { value: 128, label: '设备总数', color: '#409EFF' },
+  { value: 96, label: '在线设备', color: '#67C23A' },
+  { value: 18, label: '离线设备', color: '#909399' },
+  { value: 7, label: '告警设备', color: '#E6A23C' },
+  { value: 3, label: '故障设备', color: '#F56C6C' },
+  { value: 4, label: '未激活', color: '#C0C4CC' }
+]
+
+const selectedSite = ref('all')
+const siteList = [
+  { label: '全部站点', value: 'all' },
+  { label: '站点 A', value: 'a' },
+  { label: '站点 B', value: 'b' },
+  { label: '站点 C', value: 'c' }
+]
+
+const monitorList = [
+  { label: 'CPU 使用率', value: '32%', type: 'success' },
+  { label: '内存使用率', value: '67%', type: 'warning' },
+  { label: '磁盘使用率', value: '45%', type: 'success' },
+  { label: '网络状态', value: '正常', type: 'success' },
+  { label: '服务状态', value: '异常', type: 'danger' }
+]
+
+const now = new Date()
+const currentYear = now.getFullYear()
+const currentMonth = now.getMonth()
+const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
+const dayLabels = Array.from({ length: daysInMonth }, (_, index) => `${index + 1}`)
+
+const monthlyChargeCount = dayLabels.map((_, index) => {
+  return Number((0.4 + Math.abs(Math.sin(index / 4)) * 1.4).toFixed(1))
+})
+const monthlyAmount = dayLabels.map((_, index) => {
+  return Number((8 + Math.abs(Math.sin(index / 5 + 0.8)) * 15).toFixed(1))
+})
+const monthlyPower = dayLabels.map((_, index) => {
+  return Number((6 + Math.abs(Math.cos(index / 6 + 0.4)) * 14).toFixed(1))
+})
+
+const chargingMixOptions = reactive<EChartsOption>({
+  tooltip: {
+    trigger: 'axis'
+  },
+  legend: {
+    data: ['本月充电次数', '本月充电金额', '本月充电电量']
+  },
+  grid: {
+    top: 50,
+    left: 45,
+    right: 45,
+    bottom: 35
+  },
+  xAxis: {
+    type: 'category',
+    boundaryGap: true,
+    data: dayLabels,
+    axisLabel: {
+      interval: 2
+    }
+  },
+  yAxis: [
+    {
+      type: 'value',
+      name: '金额/电量',
+      min: 0,
+      max: 25,
+      interval: 5
+    },
+    {
+      type: 'value',
+      name: '本月充电次数',
+      min: 0,
+      max: 2,
+      interval: 0.5
+    }
+  ],
+  series: [
+    {
+      name: '本月充电次数',
+      type: 'bar',
+      yAxisIndex: 1,
+      data: monthlyChargeCount,
+      barMaxWidth: 14,
+      itemStyle: {
+        color: '#409EFF'
+      }
+    },
+    {
+      name: '本月充电金额',
+      type: 'line',
+      smooth: true,
+      yAxisIndex: 0,
+      data: monthlyAmount,
+      itemStyle: {
+        color: '#67C23A'
+      }
+    },
+    {
+      name: '本月充电电量',
+      type: 'line',
+      smooth: true,
+      yAxisIndex: 0,
+      data: monthlyPower,
+      itemStyle: {
+        color: '#E6A23C'
+      }
+    }
+  ]
+}) as EChartsOption
 const username = userStore.getUser.nickname
 const pieOptionsData = reactive<EChartsOption>(pieOptions) as EChartsOption
 // 获取统计数
