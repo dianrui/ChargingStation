@@ -113,6 +113,10 @@ onActivated(() => {
     echartRef.resize()
   }
 })
+
+defineExpose({
+  getEchartsInstance: () => echartRef
+})
 </script>
 
 <template>
