@@ -1,18 +1,13 @@
 <template>
   <ContentWrap>
-    <el-form
-      ref="queryFormRef"
-      :inline="true"
-      :model="queryParams"
-      class="-mb-15px"
-      label-width="96px"
-    >
+    <el-form :inline="true" :model="queryParams" class="-mb-15px" label-width="110px">
       <el-form-item label="手机号" prop="mobile">
         <el-input
           v-model="queryParams.mobile"
           class="!w-220px"
           clearable
           placeholder="请输入手机号"
+          @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="一级代理商" prop="firstAgent">
@@ -22,8 +17,7 @@
           clearable
           placeholder="请输入一级代理商名称"
         >
-          <el-option label="代理商A" value="代理商A" />
-          <el-option label="代理商B" value="代理商B" />
+          <el-option v-for="item in firstAgentOptions" :key="item" :label="item" :value="item" />
         </el-select>
       </el-form-item>
       <el-form-item label="二级代理商" prop="secondAgent">
@@ -33,9 +27,7 @@
           clearable
           placeholder="请选择二级代理商"
         >
-          <el-option label="二级代理商A1" value="二级代理商A1" />
-          <el-option label="二级代理商A2" value="二级代理商A2" />
-          <el-option label="二级代理商B1" value="二级代理商B1" />
+          <el-option v-for="item in secondAgentOptions" :key="item" :label="item" :value="item" />
         </el-select>
       </el-form-item>
       <el-form-item label="转账状态" prop="transferStatus">
@@ -45,7 +37,6 @@
           clearable
           placeholder="所有转账状态"
         >
-          <el-option label="所有转账状态" value="" />
           <el-option label="转账成功" value="转账成功" />
           <el-option label="转账中" value="转账中" />
           <el-option label="转账失败" value="转账失败" />
@@ -58,15 +49,14 @@
           clearable
           placeholder="所有转账类型"
         >
-          <el-option label="所有转账类型" value="" />
           <el-option label="自动转账" value="自动转账" />
           <el-option label="手动转账" value="手动转账" />
         </el-select>
       </el-form-item>
-      <el-form-item label="日期段" prop="dateRange">
+      <el-form-item label="日期范围" prop="dateRange">
         <el-date-picker
           v-model="queryParams.dateRange"
-          class="!w-260px"
+          class="!w-320px"
           clearable
           type="datetimerange"
           start-placeholder="开始时间"
@@ -74,19 +64,18 @@
           value-format="YYYY-MM-DD HH:mm:ss"
         />
       </el-form-item>
-
       <el-form-item>
-        <el-button @click="handleQuery"><Icon icon="ep:search" />搜索</el-button>
-        <el-button type="success" plain :loading="exportLoading" @click="handleExport">
-          <Icon icon="ep:download" />导出文件
+        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+        <el-button type="success" plain @click="handleExport">
+          <Icon icon="ep:download" class="mr-5px" /> 导出文件
         </el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
 
   <ContentWrap>
-    <el-table v-loading="loading" :data="pagedList" :fit="false" style="width: 100%">
-      <el-table-column align="center" label="编号" prop="id" min-width="90" />
+    <el-table :data="tableData" :fit="false" style="width: 100%">
+      <el-table-column align="center" label="标号" prop="id" min-width="90" />
       <el-table-column align="center" label="转账方" prop="payer" min-width="140" />
       <el-table-column align="center" label="一级收款方" prop="firstPayee" min-width="140" />
       <el-table-column align="center" label="二级收款方" prop="secondPayee" min-width="140" />
@@ -104,13 +93,6 @@
       <el-table-column align="center" label="转账类型" prop="transferType" min-width="120" />
       <el-table-column align="center" label="订单号" prop="orderNo" min-width="170" />
     </el-table>
-
-    <Pagination
-      v-model:page="queryParams.pageNo"
-      v-model:limit="queryParams.pageSize"
-      :total="total"
-      @pagination="handlePageChange"
-    />
   </ContentWrap>
 </template>
 
@@ -118,8 +100,6 @@
 import * as XLSX from 'xlsx'
 
 defineOptions({ name: 'StationsOmTransferRecord' })
-
-const message = useMessage()
 
 interface TransferRecord {
   id: number
@@ -129,11 +109,11 @@ interface TransferRecord {
   payeeMobile: string
   merchantOrderNo: string
   wxPayNo: string
-  chargeAmount: number
-  electricFee: number
-  serviceFee: number
-  arrivalAmount: number
-  handlingFee: number
+  chargeAmount: string
+  electricFee: string
+  serviceFee: string
+  arrivalAmount: string
+  handlingFee: string
   transferStatus: string
   transferTime: string
   transferMethod: string
@@ -143,12 +123,12 @@ interface TransferRecord {
   secondAgent: string
 }
 
-const loading = ref(false)
-const exportLoading = ref(false)
-const queryFormRef = ref()
+const message = useMessage()
+
+const firstAgentOptions = ['代理商A', '代理商B']
+const secondAgentOptions = ['二级代理商A1', '二级代理商A2', '二级代理商B1']
+
 const queryParams = reactive({
-  pageNo: 1,
-  pageSize: 10,
   mobile: '',
   firstAgent: '',
   secondAgent: '',
@@ -157,7 +137,7 @@ const queryParams = reactive({
   dateRange: [] as string[]
 })
 
-const list = ref<TransferRecord[]>([
+const sourceList = ref<TransferRecord[]>([
   {
     id: 1001,
     payer: '商户A',
@@ -166,11 +146,11 @@ const list = ref<TransferRecord[]>([
     payeeMobile: '13800000001',
     merchantOrderNo: 'MCH202605030001',
     wxPayNo: 'WX202605030001',
-    chargeAmount: 56.8,
-    electricFee: 42.6,
-    serviceFee: 14.2,
-    arrivalAmount: 54.8,
-    handlingFee: 2,
+    chargeAmount: '56.80',
+    electricFee: '42.60',
+    serviceFee: '14.20',
+    arrivalAmount: '54.80',
+    handlingFee: '2.00',
     transferStatus: '转账成功',
     transferTime: '2026-05-03 10:30:00',
     transferMethod: '微信零钱',
@@ -187,11 +167,11 @@ const list = ref<TransferRecord[]>([
     payeeMobile: '13900000002',
     merchantOrderNo: 'MCH202605030002',
     wxPayNo: 'WX202605030002',
-    chargeAmount: 88.2,
-    electricFee: 68.4,
-    serviceFee: 19.8,
-    arrivalAmount: 85.2,
-    handlingFee: 3,
+    chargeAmount: '88.20',
+    electricFee: '68.40',
+    serviceFee: '19.80',
+    arrivalAmount: '85.20',
+    handlingFee: '3.00',
     transferStatus: '转账中',
     transferTime: '2026-05-03 11:40:00',
     transferMethod: '银行卡',
@@ -199,6 +179,27 @@ const list = ref<TransferRecord[]>([
     orderNo: 'OD202605030002',
     firstAgent: '代理商B',
     secondAgent: '二级代理商B1'
+  },
+  {
+    id: 1003,
+    payer: '商户C',
+    firstPayee: '一级收款方A',
+    secondPayee: '二级收款方A2',
+    payeeMobile: '13700000003',
+    merchantOrderNo: 'MCH202605030003',
+    wxPayNo: 'WX202605030003',
+    chargeAmount: '66.00',
+    electricFee: '50.00',
+    serviceFee: '16.00',
+    arrivalAmount: '63.50',
+    handlingFee: '2.50',
+    transferStatus: '转账失败',
+    transferTime: '2026-05-03 13:15:00',
+    transferMethod: '微信零钱',
+    transferType: '自动转账',
+    orderNo: 'OD202605030003',
+    firstAgent: '代理商A',
+    secondAgent: '二级代理商A2'
   }
 ])
 
@@ -208,13 +209,15 @@ const filteredList = computed(() => {
   const [start, end] = queryParams.dateRange
   const startTime = start ? getTimeValue(start) : NaN
   const endTime = end ? getTimeValue(end) : NaN
+  const mobile = queryParams.mobile.trim()
 
-  return list.value.filter((item) => {
-    if (queryParams.mobile && !item.payeeMobile.includes(queryParams.mobile)) return false
+  return sourceList.value.filter((item) => {
+    if (mobile && !item.payeeMobile.includes(mobile)) return false
     if (queryParams.firstAgent && item.firstAgent !== queryParams.firstAgent) return false
     if (queryParams.secondAgent && item.secondAgent !== queryParams.secondAgent) return false
-    if (queryParams.transferStatus && item.transferStatus !== queryParams.transferStatus)
+    if (queryParams.transferStatus && item.transferStatus !== queryParams.transferStatus) {
       return false
+    }
     if (queryParams.transferType && item.transferType !== queryParams.transferType) return false
     if (!Number.isNaN(startTime) && !Number.isNaN(endTime)) {
       const current = getTimeValue(item.transferTime)
@@ -224,58 +227,55 @@ const filteredList = computed(() => {
   })
 })
 
-const total = computed(() => filteredList.value.length)
+const tableData = ref<TransferRecord[]>([])
 
-const pagedList = computed(() => {
-  const start = (queryParams.pageNo - 1) * queryParams.pageSize
-  return filteredList.value.slice(start, start + queryParams.pageSize)
-})
-
-const handlePageChange = () => {
-  // 分页由 computed 自动处理
+const syncTableData = () => {
+  tableData.value = [...filteredList.value]
 }
 
 const handleQuery = () => {
-  queryParams.pageNo = 1
+  syncTableData()
 }
 
-const handleExport = async () => {
-  exportLoading.value = true
-  try {
-    const rows = filteredList.value
-    if (!rows.length) {
-      message.warning('暂无可导出的数据')
-      return
-    }
-
-    const exportRows = rows.map((item) => ({
-      编号: item.id,
-      转账方: item.payer,
-      一级收款方: item.firstPayee,
-      二级收款方: item.secondPayee,
-      收款方号码: item.payeeMobile,
-      商户订单号: item.merchantOrderNo,
-      微信付款单号: item.wxPayNo,
-      充电金额: item.chargeAmount,
-      电费: item.electricFee,
-      服务费: item.serviceFee,
-      到账金额: item.arrivalAmount,
-      手续费: item.handlingFee,
-      转账状态: item.transferStatus,
-      转账时间: item.transferTime,
-      转账方式: item.transferMethod,
-      转账类型: item.transferType,
-      订单号: item.orderNo
-    }))
-
-    const worksheet = XLSX.utils.json_to_sheet(exportRows)
-    const workbook = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(workbook, worksheet, '转账记录')
-    const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:-]/g, '')
-    XLSX.writeFile(workbook, `转账记录_${timestamp}.xlsx`)
-    message.success(`已导出 ${rows.length} 条数据`)
-  } finally {
-    exportLoading.value = false
+const handleExport = () => {
+  if (!filteredList.value.length) {
+    message.warning('暂无可导出的数据')
+    return
   }
+
+  const exportRows = filteredList.value.map((item) => ({
+    标号: item.id,
+    转账方: item.payer,
+    一级收款方: item.firstPayee,
+    二级收款方: item.secondPayee,
+    收款方号码: item.payeeMobile,
+    商户订单号: item.merchantOrderNo,
+    微信付款单号: item.wxPayNo,
+    充电金额: item.chargeAmount,
+    电费: item.electricFee,
+    服务费: item.serviceFee,
+    到账金额: item.arrivalAmount,
+    手续费: item.handlingFee,
+    转账状态: item.transferStatus,
+    转账时间: item.transferTime,
+    转账方式: item.transferMethod,
+    转账类型: item.transferType,
+    订单号: item.orderNo
+  }))
+
+  const worksheet = XLSX.utils.json_to_sheet(exportRows)
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, worksheet, '转账记录')
+  const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:-]/g, '')
+  XLSX.writeFile(workbook, `转账记录_${timestamp}.xlsx`)
+  message.success(`已导出 ${exportRows.length} 条数据`)
 }
+
+watch(
+  filteredList,
+  () => {
+    syncTableData()
+  },
+  { immediate: true }
+)
 </script>
