@@ -584,7 +584,12 @@
   </el-dialog>
 
   <el-dialog v-model="qrcodeDialogVisible" :title="qrcodeDialogTitle" width="560px" append-to-body>
-    <el-form ref="qrcodeFormRef" :model="qrcodeFormData" :rules="qrcodeFormRules" label-width="110px">
+    <el-form
+      ref="qrcodeFormRef"
+      :model="qrcodeFormData"
+      :rules="qrcodeFormRules"
+      label-width="110px"
+    >
       <el-form-item label="二维码字符串" prop="qrcodeString">
         <el-input
           v-model="qrcodeFormData.qrcodeString"
